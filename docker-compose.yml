@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  db:
+    image: mariadb:10.11
+    container_name: sensor-db
+    restart: always
+    environment:
+      MARIADB_DATABASE: simpletaskdb
+      MARIADB_USER: myusername
+      MARIADB_PASSWORD: myuserpassword
+      MARIADB_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - sensor-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: sensor-backend
+    depends_on:
+      - db
+    ports:
+      - "8080:8080"
+    environment:
+      simpletask.jdbc.database: MariaDB
+      simpletask.jdbc.url: jdbc:mariadb://db:3306/simpletaskdb
+      simpletask.jdbc.user: myusername
+      simpletask.jdbc.password: myuserpassword
+    networks:
+      - sensor-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: sensor-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://backend:8080
+    networks:
+      - sensor-net
+
+networks:
+  sensor-net:
+    driver: bridge
+
+volumes:
+  db_data:
